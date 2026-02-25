@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sahaya | Premium Ayurvedic Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    
+    <style>
+        :root {
+            --royal-plum: #4a0e2e;
+            --muted-gold: #9d844f;
+            --soft-cream: #fdfaf6;
+            --text-dark: #2c2c2c;
+            --border: #e8e1d9;
+        }
+
+        body, html { 
+            margin: 0; padding: 0; font-family: 'Inter', sans-serif; 
+            background: var(--soft-cream); color: var(--text-dark); 
+        }
+
+        .container { max-width: 500px; margin: 0 auto; padding: 20px; box-sizing: border-box; }
+        .screen { display: none; animation: fadeIn 0.4s ease-in forwards; }
+        .active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* Splash */
+        #splash {
+            position: fixed; inset: 0; background: #fff; z-index: 5000;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+        }
+
+        .card {
+            background: #fff; padding: 22px; border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.02); margin-bottom: 20px;
+            border: 1px solid var(--border);
+        }
+
+        h2, h3 { font-family: 'Playfair Display', serif; color: var(--royal-plum); margin-top: 0; }
+        
+        .btn {
+            width: 100%; padding: 16px; border: none; border-radius: 12px;
+            font-weight: 600; cursor: pointer; transition: 0.3s; font-size: 1rem;
+        }
+        .btn-main { background: var(--royal-plum); color: #fff; }
+        .btn-alt { background: transparent; border: 1.5px solid var(--royal-plum); color: var(--royal-plum); margin-top: 10px; }
+
+        label { font-size: 0.75rem; font-weight: 700; color: var(--muted-gold); text-transform: uppercase; display: block; margin-bottom: 8px; }
+        input, select {
+            width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #ddd;
+            margin-bottom: 15px; font-size: 1rem;
+        }
+
+        .tag-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .tag { 
+            padding: 10px; border: 1px solid #eee; border-radius: 8px; text-align: center;
+            font-size: 0.8rem; cursor: pointer; background: #fff;
+        }
+        .tag.selected { background: var(--royal-plum); color: white; border-color: var(--royal-plum); }
+
+        /* Dashboard PDF Layout */
+        #pdf-content { padding: 30px; background: #fff; border: 1px solid #eee; }
+        .report-sec { margin-bottom: 25px; padding-bottom: 15px; border-bottom: 1px solid #f0f0f0; }
+        .badge { display: inline-block; padding: 4px 12px; background: #f4ecef; color: var(--royal-plum); border-radius: 20px; font-size: 0.8rem; font-weight: 600; }
+        .tip-box { background: #fdfaf6; border-left: 4px solid var(--muted-gold); padding: 15px; margin-top: 10px; border-radius: 4px; line-height: 1.6; }
+    </style>
+</head>
+<body>
+
+    <div id="splash">
+        <h1 style="font-family: 'Playfair Display'; font-size: 3rem; color: var(--royal-plum); margin:0;">Sahaya</h1>
+        <p style="letter-spacing: 5px; color: var(--muted-gold); font-size: 0.7rem;">AYURVEDA & BIOLOGY</p>
+    </div>
+
+    <div class="container">
+        
+        <div id="screen-lang" class="screen active">
+            <div style="text-align: center; margin: 50px 0 30px;">
+                <h2>Choose Language</h2>
+                <p>Select your preferred communication language</p>
+            </div>
+            <button class="btn btn-alt" onclick="initApp('en')">English</button>
+            <button class="btn btn-alt" onclick="initApp('hi')">हिंदी (Hindi)</button>
+            <button class="btn btn-alt" onclick="initApp('te')">తెలుగు (Telugu)</button>
+            <button class="btn btn-alt" onclick="initApp('mr')">मराठी (Marathi)</button>
+        </div>
+
+        <div id="screen-privacy" class="screen">
+            <h2 id="l-priv-title"></h2>
+            <div class="card" style="font-size: 0.85rem; height: 250px; overflow-y: auto;">
+                <p id="l-priv-body"></p>
+            </div>
+            <button class="btn btn-main" id="l-priv-btn" onclick="next('screen-info')"></button>
+        </div>
+
+        <div id="screen-info" class="screen">
+            <h2 id="l-info-title"></h2>
+            <div class="card">
+                <label id="l-name-lbl"></label>
+                <input type="text" id="in-name" placeholder="...">
+                <div style="display:flex; gap:10px;">
+                    <div style="flex:1;"><label id="l-age-lbl"></label><input type="number" id="in-age"></div>
+                    <div style="flex:1;"><label id="l-weight-lbl"></label><input type="number" id="in-weight"></div>
+                </div>
+            </div>
+            <button class="btn btn-main" id="l-info-next" onclick="next('screen-history')"></button>
+        </div>
+
+        <div id="screen-history" class="screen">
+            <h2 id="l-hist-title"></h2>
+            <div class="card">
+                <label id="l-last-p-lbl"></label>
+                <input type="date" id="in-date">
+                
+                <label id="l-hered-lbl"></label>
+                <select id="in-heredity">
+                    <option value="No" id="opt-no"></option>
+                    <option value="Yes" id="opt-yes"></option>
+                </select>
+
+                <label id="l-flow-lbl"></label>
+                <input type="range" id="in-flow" min="1" max="5" style="width:100%; accent-color: var(--royal-plum);">
+            </div>
+
+            <label id="l-symp-title"></label>
+            <div class="tag-grid" id="symptom-box"></div>
+
+            <button class="btn btn-main" style="margin-top: 25px;" id="l-analyze-btn" onclick="processData()"></button>
+        </div>
+
+        <div id="screen-report" class="screen">
+            <div id="pdf-content">
+                <div style="text-align:center; margin-bottom: 30px;">
+                    <h1 style="color: var(--royal-plum); margin:0;">SAHAYA</h1>
+                    <p id="l-rep-sub" style="font-size: 0.7rem; color: var(--muted-gold); font-weight: bold; letter-spacing: 2px;"></p>
+                </div>
+
+                <div class="report-sec">
+                    <h3 id="l-rep-profile">Biological Profile</h3>
+                    <p><strong><span id="l-rep-name">Name</span>:</strong> <span id="out-name"></span></p>
+                    <p><strong><span id="l-rep-status">Evaluation</span>:</strong> <span id="out-status" class="badge"></span></p>
+                </div>
+
+                <div class="report-sec">
+                    <h3 id="l-rep-ayur">Ayurvedic Protocol</h3>
+                    <div id="out-ayur-tips" class="tip-box"></div>
+                </div>
+
+                <div class="report-sec">
+                    <h3 id="l-rep-lifestyle">Lifestyle Pillars</h3>
+                    <ul id="out-lifestyle" style="padding-left: 20px; line-height: 1.8; font-size: 0.9rem;"></ul>
+                </div>
+
+                <div style="margin-top: 30px; padding: 15px; border: 1px dashed var(--muted-gold); border-radius: 8px; font-size: 0.8rem;">
+                    <strong id="l-rep-contact">Expert Contact:</strong><br>
+                    <span style="color: var(--royal-plum); font-weight: bold;">wellness@sahaya.com | +91 800-AYUR-CARE</span>
+                </div>
+                
+                <p id="l-disclaimer" style="font-size: 0.6rem; color: #999; margin-top: 20px; text-align: justify;"></p>
+            </div>
+
+            <button class="btn btn-main" onclick="downloadPDF()" id="l-download-btn"></button>
+            <button class="btn btn-alt" onclick="location.reload()" id="l-reset-btn"></button>
+        </div>
+    </div>
+
+    <script>
+        const translations = {
+            en: {
+                privT: "Privacy & Terms", privB: "Data remains on your device. This is for self-understanding and is NOT a medical certificate.", privBtn: "I Accept & Continue",
+                infoT: "Personal Profile", nameL: "Full Name", ageL: "Age", weightL: "Weight (kg)", next: "Continue",
+                histT: "Health History", lastPL: "Last Period Date", heredL: "Family History (PCOS/PCOD)", no: "No / नहीं / नाही / లేదు", yes: "Yes / हाँ / हो / అవును", flowL: "Flow Intensity (Low to High)",
+                sympT: "Select Symptoms", symps: ["Irregular Periods", "Severe Pain", "Acne", "Mood Swings", "Weight Gain", "Hair Thinning"],
+                analyze: "Generate Dashboard", repSub: "PROFESSIONAL BIOLOGY REPORT", repProfile: "Biological Profile", repName: "Name", repStatus: "Evaluation", repAyur: "Ayurvedic Protocol", repLifestyle: "Lifestyle Pillars", repContact: "Expert Support:", download: "Download PDF Report", reset: "New Assessment",
+                disclaimer: "NON-CERTIFIED DOCUMENT: This is an educational tool based on Ayurvedic principles. Consult a registered medical practitioner for clinical diagnosis."
+            },
+            hi: {
+                privT: "गोपनीयता और शर्तें", privB: "डेटा आपके डिवाइस पर रहता है। यह आत्म-समझ के लिए है और चिकित्सा प्रमाणपत्र नहीं है।", privBtn: "मैं स्वीकार करता हूँ",
+                infoT: "व्यक्तिगत प्रोफ़ाइल", nameL: "पूरा नाम", ageL: "आयु", weightL: "वजन (किलो)", next: "जारी रखें",
+                histT: "स्वास्थ्य इतिहास", lastPL: "अंतिम अवधि की तारीख", heredL: "पारिवारिक इतिहास (PCOS/PCOD)", no: "नहीं / No / नाही / లేదు", yes: "हाँ / Yes / हो / అవును", flowL: "प्रवाह की तीव्रता (कम से अधिक)",
+                sympT: "लक्षण चुनें", symps: ["अनियमित मासिक धर्म", "गंभीर दर्द", "मुँहासे", "मूड बदलना", "वजन बढ़ना", "बालों का झड़ना"],
+                analyze: "डैशबोर्ड बनाएं", repSub: "प्रोफेशनल बायोलॉजी रिपोर्ट", repProfile: "जैविक प्रोफ़ाइल", repName: "नाम", repStatus: "मूल्यांकन", repAyur: "आयुर्वेदिक प्रोटोकॉल", repLifestyle: "जीवनशैली स्तंभ", repContact: "विशेषज्ञ सहायता:", download: "PDF रिपोर्ट डाउनलोड करें", reset: "नया विश्लेषण",
+                disclaimer: "गैर-प्रमाणित दस्तावेज़: यह आयुर्वेदिक सिद्धांतों पर आधारित एक शैक्षिक उपकरण है। नैदानिक निदान के लिए डॉक्टर से परामर्श करें।"
+            },
+            te: {
+                privT: "గోప్యత & నిబంధనలు", privB: "డేటా మీ పరికరంలోనే ఉంటుంది. ఇది అవగాహన కోసం మాత్రమే, మెడికల్ సర్టిఫికేట్ కాదు.", privBtn: "నేను అంగీకరిస్తున్నాను",
+                infoT: "వ్యక్తిగత ప్రొఫైల్", nameL: "పూర్తి పేరు", ageL: "వయస్సు", weightL: "బరువు (kg)", next: "కొనసాగించు",
+                histT: "ఆరోగ్య చరిత్ర", lastPL: "చివరి పీరియడ్ తేదీ", heredL: "కుటుంబ చరిత్ర (PCOS/PCOD)", no: "లేదు / No / नहीं / नाही", yes: "అవును / Yes / हाँ / हो", flowL: "ప్రవాహ తీవ్రత (తక్కువ నుండి ఎక్కువ)",
+                sympT: "లక్షణాలను ఎంచుకోండి", symps: ["క్రమమయిన పీరియడ్స్ లేవు", "తీవ్రమైన నొప్పి", "మొటిమలు", "మూడ్ మార్పులు", "బరువు పెరగడం", "జుట్టు రాలడం"],
+                analyze: "డాష్‌బోర్డ్ సృష్టించండి", repSub: "ప్రొఫెషనల్ బయాలజీ నివేదిక", repProfile: "బయోలాజికల్ ప్రొఫైల్", repName: "పేరు", repStatus: "విశ్లేషణ", repAyur: "ఆయుర్వేద ప్రోటోకాల్", repLifestyle: "జీవనశైలి మార్పులు", repContact: "నిపుణుల మద్దతు:", download: "PDF నివేదికను డౌన్‌లోడ్ చేయండి", reset: "కొత్త విశ్లేషణ",
+                disclaimer: "ధృవీకరించబడని పత్రం: ఇది ఆయుర్వేద సూత్రాల ఆధారంగా విద్యాపరమైన సాధనం. వైద్య సలహా కోసం డాక్టరును సంప్రదించండి."
+            },
+            mr: {
+                privT: "गोपनीयता आणि अटी", privB: "तुमचा डेटा सुरक्षित आहे. हे केवळ स्वतःला समजून घेण्यासाठी आहे, वैद्यकीय प्रमाणपत्र नाही.", privBtn: "मला मान्य आहे",
+                infoT: "वैयक्तिक माहिती", nameL: "पूर्ण नाव", ageL: "वय", weightL: "वजन (किलो)", next: "पुढे जा",
+                histT: "आरोग्य इतिहास", lastPL: "शेवटच्या पाळीची तारीख", heredL: "कौटुंबिक इतिहास (PCOS/PCOD आहे का?)", no: "नाही / No / नहीं / లేదు", yes: "हो / Yes / हाँ / అవును", flowL: "प्रवाहाची तीव्रता (कमी ते जास्त)",
+                sympT: "लक्षणे निवडा", symps: ["अनियमित पाळी", "तीव्र वेदना", "पुरळ", "स्वभावात बदल", "वजन वाढणे", "केस गळणे"],
+                analyze: "डॅशबोर्ड तयार करा", repSub: "प्रोफेशनल बायोलॉजी रिपोर्ट", repProfile: "जैविक प्रोफाइल", repName: "नाव", repStatus: "मूल्यांकन", repAyur: "आयुर्वेदिक प्रोटोकॉल", repLifestyle: "जीवनशैलीचे नियम", repContact: "तज्ज्ञांची मदत:", download: "PDF रिपोर्ट डाउनलोड करा", reset: "नवीन विश्लेषण",
+                disclaimer: "प्रमाणित नसलेला दस्तऐवज: हे आयुर्वेदिक तत्त्वांवर आधारित शैक्षणिक साधन आहे. निदानासाठी डॉक्टरांचा सल्ला घ्या."
+            }
+        };
+
+        const ayurvedicData = {
+            en: { pcos: "Focus on 'Lekhana' therapy to scrape toxins. Use Cinnamon and Fenugreek water.", pmdd: "Calm the 'Vata' with Ashwagandha and Moon-breathing Pranayama.", diet: ["Eat warm, cooked meals", "Avoid white sugar", "Seed cycling (Flax & Pumpkin)"] },
+            hi: { pcos: "विषाक्त पदार्थों को हटाने के लिए 'लेखन' चिकित्सा। दालचीनी और मेथी के पानी का उपयोग करें।", pmdd: "अश्वगंधा और चंद्र-भेदन प्राणायाम के साथ 'वात' को शांत करें।", diet: ["गर्म, पका हुआ भोजन खाएं", "सफेद चीनी से बचें", "बीज चक्र (अलसी और कद्दू)"] },
+            te: { pcos: "శరీరంలోని వ్యర్థాలను తొలగించడానికి దాల్చినచెక్క, మెంతుల నీటిని వాడండి.", pmdd: "అశ్వగంధ మరియు ప్రాణాయామంతో 'వాత' దోషాన్ని తగ్గించండి.", diet: ["వేడి తాజా ఆహారం తీసుకోండి", "తెల్ల చక్కెరకు దూరంగా ఉండండి", "అలసందలు, గుమ్మడి గింజలు తీసుకోండి"] },
+            mr: { pcos: "शरीरातील विषारी घटक काढण्यासाठी दालचिनी आणि मेथीच्या पाण्याचा वापर करा.", pmdd: "अश्वगंधा आणि प्राणायामाने 'वात' दोष शांत करा.", diet: ["ताजे आणि गरम अन्न खा", "पांढरी साखर टाळा", "अळशी आणि भोपळ्याच्या बियांचे सेवन करा"] }
+        };
+
+        let currentLang = 'en';
+
+        window.onload = () => setTimeout(() => document.getElementById('splash').style.display='none', 2000);
+
+        function initApp(l) {
+            currentLang = l;
+            const t = translations[l];
+            document.getElementById('l-priv-title').innerText = t.privT;
+            document.getElementById('l-priv-body').innerText = t.privB;
+            document.getElementById('l-priv-btn').innerText = t.privBtn;
+            document.getElementById('l-info-title').innerText = t.infoT;
+            document.getElementById('l-name-lbl').innerText = t.nameL;
+            document.getElementById('l-age-lbl').innerText = t.ageL;
+            document.getElementById('l-weight-lbl').innerText = t.weightL;
+            document.getElementById('l-info-next').innerText = t.next;
+            document.getElementById('l-hist-title').innerText = t.histT;
+            document.getElementById('l-last-p-lbl').innerText = t.lastPL;
+            document.getElementById('l-hered-lbl').innerText = t.heredL;
+            document.getElementById('opt-no').innerText = t.no;
+            document.getElementById('opt-yes').innerText = t.yes;
+            document.getElementById('l-flow-lbl').innerText = t.flowL;
+            document.getElementById('l-symp-title').innerText = t.sympT;
+            document.getElementById('l-analyze-btn').innerText = t.analyze;
+            
+            // Dashboard Labels
+            document.getElementById('l-rep-sub').innerText = t.repSub;
+            document.getElementById('l-rep-profile').innerText = t.repProfile;
+            document.getElementById('l-rep-name').innerText = t.repName;
+            document.getElementById('l-rep-status').innerText = t.repStatus;
+            document.getElementById('l-rep-ayur').innerText = t.repAyur;
+            document.getElementById('l-rep-lifestyle').innerText = t.repLifestyle;
+            document.getElementById('l-rep-contact').innerText = t.repContact;
+            document.getElementById('l-disclaimer').innerText = t.disclaimer;
+            document.getElementById('l-download-btn').innerText = t.download;
+            document.getElementById('l-reset-btn').innerText = t.reset;
+
+            const box = document.getElementById('symptom-box');
+            box.innerHTML = '';
+            t.symps.forEach(s => {
+                const div = document.createElement('div');
+                div.className = 'tag'; div.innerText = s;
+                div.onclick = () => div.classList.toggle('selected');
+                box.appendChild(div);
+            });
+            next('screen-privacy');
+        }
+
+        function next(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        function processData() {
+            const name = document.getElementById('in-name').value || "User";
+            const hered = document.getElementById('in-heredity').value;
+            const flow = document.getElementById('in-flow').value;
+            const symps = document.querySelectorAll('.tag.selected').length;
+
+            document.getElementById('out-name').innerText = name;
+            
+            let status = (symps > 3 || hered === "Yes") ? "Likely PCOS/PCOD Pattern" : (flow > 3 ? "Likely PMDD Pattern" : "General Wellness");
+            document.getElementById('out-status').innerText = status;
+
+            const tips = (status.includes("PCOS")) ? ayurvedicData[currentLang].pcos : ayurvedicData[currentLang].pmdd;
+            document.getElementById('out-ayur-tips').innerText = tips;
+
+            const dietBox = document.getElementById('out-lifestyle');
+            dietBox.innerHTML = '';
+            ayurvedicData[currentLang].diet.forEach(item => {
+                dietBox.innerHTML += `<li>${item}</li>`;
+            });
+
+            next('screen-report');
+        }
+
+        function downloadPDF() {
+            const element = document.getElementById('pdf-content');
+            html2pdf().from(element).set({
+                margin: 10, filename: 'Sahaya_Biology_Report.pdf',
+                html2canvas: { scale: 2 }, jsPDF: { format: 'a4', orientation: 'portrait' }
+            }).save();
+        }
+    </script>
+</body>
+</html>
